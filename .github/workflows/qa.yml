@@ -108,15 +108,17 @@ jobs:
           pattern: allure-results-*
           path: allure-results
           merge-multiple: true
-      - uses: actions/download-artifact@v8
-        with:
-          name: k6-report
-          path: site/k6
-        continue-on-error: true
       - name: Summarize the results
         run: node scripts/summary.mjs allure-results >> "$GITHUB_STEP_SUMMARY"
       - name: Generate the Allure report
         run: npx allure generate allure-results -o site
+      # After Allure: it moves its report to a subfolder when the output folder is not empty.
+      - name: Add the k6 dashboard
+        uses: actions/download-artifact@v8
+        with:
+          name: k6-report
+          path: site/k6
+        continue-on-error: true
       - name: Make sure no key gets published
         run: node scripts/redact.mjs site --check
       - uses: actions/upload-pages-artifact@v5
@@ -124,3 +126,7 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: Check the published report
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$PAGE_URL"
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
