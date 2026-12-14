@@ -1,0 +1,9 @@
+node_modules/
+.env
+.explore/
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+k6-report/
+site/
