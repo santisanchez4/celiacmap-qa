@@ -33,9 +33,20 @@ export class HomePage {
 
   /** Opens the site and returns the places the map received, so tests compare the UI with its own data. */
   async open(path = '/'): Promise<Place[]> {
-    const mapResponse = this.page.waitForResponse((response) => isMapQuery(new URL(response.url())));
+    const failedScripts: string[] = [];
+    this.page.on('requestfailed', (request) => {
+      if (request.resourceType() === 'script') failedScripts.push(request.url());
+    });
+    const mapResponse = this.page
+      .waitForResponse((response) => isMapQuery(new URL(response.url())), { timeout: 15_000 })
+      .catch(() => null);
     await this.page.goto(path);
     const response = await mapResponse;
+    if (!response) {
+      throw new Error(
+        `The map never asked for its places. Failed scripts: ${failedScripts.join(', ') || 'none'}`,
+      );
+    }
     const places = response.ok() ? ((await response.json()) as Place[]) : [];
     if (places.length > 0) await expect(this.map.pins).toHaveCount(places.length);
     return places;

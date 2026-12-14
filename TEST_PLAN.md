@@ -10,8 +10,8 @@ risk, not a cosmetic defect.
 
 1. **No write ever reaches the server.** Form requests are answered inside the browser with `page.route()`.
 2. A safety net aborts any other write, and fails the test that tried it.
-3. Analytics and the chat assistant (a paid API) are blocked. Map tiles are stubbed, except in the test that checks
-   them.
+3. Analytics and the chat assistant (a paid API) are blocked. Map tiles are stubbed and Leaflet
+   is served from `node_modules`, except in the test that checks those third parties.
 4. API tests and k6 only use `GET`. k6 runs at most 5 virtual users for less than 1 minute.
 5. No key is stored in this repo. The public browser key is read at runtime from the site itself.
 
