@@ -1,0 +1,34 @@
+{
+  "name": "celiacmap-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E2E, API and performance tests for celiacmap.org",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --project=chromium --project=mobile",
+    "test:mobile": "playwright test --project=mobile",
+    "test:api": "playwright test --project=api",
+    "test:perf": "k6 run k6/smoke.js",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "redact": "node scripts/redact.mjs allure-results",
+    "report": "npm run redact && allure generate allure-results -o allure-report",
+    "report:open": "allure open allure-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "allure": "^3.34.1",
+    "allure-js-commons": "^3.16.0",
+    "allure-playwright": "^3.16.0",
+    "leaflet": "1.9.4",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  }
+}

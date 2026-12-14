@@ -1,0 +1,132 @@
+name: QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Types and format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run format:check
+
+  playwright:
+    name: Playwright (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, mobile, api]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        if: matrix.project != 'api'
+        run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test --project=${{ matrix.project }}
+      - name: Remove API keys from the results
+        if: ${{ !cancelled() }}
+        run: npm run redact
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-${{ matrix.project }}
+          path: allure-results
+          retention-days: 7
+
+  k6:
+    name: k6 smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: 2.4.0
+      - run: mkdir -p k6-report && k6 run k6/smoke.js
+        env:
+          K6_WEB_DASHBOARD: 'true'
+          K6_WEB_DASHBOARD_PERIOD: 2s
+          K6_WEB_DASHBOARD_EXPORT: k6-report/index.html
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: k6-report
+          path: k6-report
+          retention-days: 7
+
+  report:
+    name: Publish report
+    needs: [playwright, k6]
+    # Runs after failures too: a red build is when the report matters. Forks get a read-only token and cannot publish.
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+      - name: Summarize the results
+        run: node scripts/summary.mjs allure-results >> "$GITHUB_STEP_SUMMARY"
+      - name: Generate the Allure report
+        run: npx allure generate allure-results -o site
+      # After Allure: it moves its report to a subfolder when the output folder is not empty.
+      - name: Add the k6 dashboard
+        uses: actions/download-artifact@v8
+        with:
+          name: k6-report
+          path: site/k6
+        continue-on-error: true
+      - name: Make sure no key gets published
+        run: node scripts/redact.mjs site --check
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Check the published report
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$PAGE_URL"
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
