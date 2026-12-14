@@ -5,11 +5,12 @@ Found on 2026-12-14 in production (https://celiacmap.org), with desktop Chromium
 Each bug has a test that asserts the **correct** behaviour and is marked as an expected failure. When the bug is
 fixed, that test starts to pass, the build turns red, and the mark has to be removed.
 
-| ID                  | Summary                                                      | Severity | Status |
-| ------------------- | ------------------------------------------------------------ | -------- | ------ |
-| [BUG-001](#bug-001) | A city without places shows an empty map with no explanation | Medium   | Open   |
-| [BUG-002](#bug-002) | The report form does not find places typed without accents   | Medium   | Open   |
-| [BUG-003](#bug-003) | The suggest form accepts a reference link that is not a URL  | Low      | Open   |
+| ID                  | Summary                                                           | Severity | Status |
+| ------------------- | ----------------------------------------------------------------- | -------- | ------ |
+| [BUG-001](#bug-001) | A city without places shows an empty map with no explanation      | Medium   | Open   |
+| [BUG-002](#bug-002) | The report form does not find places typed without accents        | Medium   | Open   |
+| [BUG-003](#bug-003) | The suggest form accepts a reference link that is not a URL       | Low      | Open   |
+| [BUG-004](#bug-004) | The map stays blank with no message when Leaflet cannot be loaded | Medium   | Open   |
 
 ## BUG-001
 
@@ -97,3 +98,29 @@ its script does not check the link. Whether the server rejects the value was not
 to production.
 
 **Test:** `rejects a reference link that is not a URL (BUG-003)` in `tests/ui/suggest-form.spec.ts`.
+
+## BUG-004
+
+**The map stays blank with no message when Leaflet cannot be loaded**
+
+**Steps**
+
+1. Block `https://unpkg.com/leaflet@1.9.4/dist/leaflet.js` (DevTools, Network, "Block request URL").
+2. Open https://celiacmap.org and go to the map.
+
+**Expected:** a message like the one shown when the API fails ("No se pudieron cargar los lugares.").
+
+**Actual:** the map area is blank, with no message. The "Cerca mío" and "Expandir mapa" buttons never appear, and the
+search box does nothing. The rest of the page works, so it looks like the map has no places.
+
+**Evidence:** this was found by accident. In the
+[first CI run](https://github.com/santisanchez4/celiacmap-qa/actions/runs/49207632787) one test failed and passed on
+retry. The page snapshot of the failed attempt shows this same state, with no request for the places. The log does not
+say which file failed, but blocking only Leaflet gives the same result.
+
+![The map area is blank and there is no message](docs/evidence/bug-004-blank-map.png)
+
+**Likely cause:** `js/map.js` returns at its first lines if Leaflet is not defined, before it can show any status.
+Hosting Leaflet with the site would also remove the dependency on a third-party CDN.
+
+**Test:** `tells the user when the map library cannot be loaded (BUG-004)` in `tests/ui/map.spec.ts`.

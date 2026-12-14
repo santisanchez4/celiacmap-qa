@@ -24,7 +24,7 @@ Uruguay and Argentina.
 - **API contract and access control.** Schemas are validated with Zod, and the suite checks that unpublished and private
   data cannot be read with the public key.
 - **Performance thresholds in CI.** A small k6 smoke test fails the build if p95 reaches 2 s or errors reach 1%.
-- **Honest reporting.** The suite found [three real bugs](BUGS.md), documented with steps and evidence.
+- **Honest reporting.** This work found [four real bugs](BUGS.md), documented with steps and evidence.
 - **CI/CD.** Every pull request runs the whole suite and publishes the report. API keys are removed from the results
   before they are published.
 

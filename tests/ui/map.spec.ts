@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures/ui.ts';
+import { expectKnownBug } from '../../utils/known-bug.ts';
 
 test.describe('Map loading', () => {
   test('shows one pin per published place', async ({ home }) => {
@@ -23,12 +24,22 @@ test.describe('Map loading', () => {
     await expect(home.map.visibleStatus).toHaveText('No se pudieron cargar los lugares.');
     await expect(home.map.pins).toHaveCount(0);
   });
+
+  test('tells the user when the map library cannot be loaded (BUG-004)', async ({ home, page }) => {
+    await page.route(/unpkg\.com\/leaflet.*\.js$/, (route) => route.abort());
+    await page.goto('/');
+    await expect(home.map.canvas).toBeVisible();
+    await expect(home.map.pins).toHaveCount(0);
+
+    await expectKnownBug('BUG-004');
+    await expect(home.map.visibleStatus).toBeVisible({ timeout: 3_000 });
+  });
 });
 
-test.describe('Map background', () => {
-  test.use({ realTiles: true });
+test.describe('Third parties', () => {
+  test.use({ realThirdParties: true });
 
-  test('loads real tiles and credits their sources', async ({ home }) => {
+  test('loads Leaflet and the map tiles from their CDNs and credits the sources', async ({ home }) => {
     await home.open();
     await home.map.canvas.scrollIntoViewIfNeeded();
 
