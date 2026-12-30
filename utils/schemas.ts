@@ -14,7 +14,14 @@ export const placeSchema = z.object({
   category: z.enum(['restaurant', 'cafe', 'shop']),
   country: z.enum(['Uruguay', 'Argentina']),
   city: z.string().min(1),
-  safety_level: z.enum(['gluten_free_100', 'celiac_friendly', 'options_available']),
+  safety_level: z.enum([
+    'gluten_free_100',
+    'celiac_friendly',
+    'options_available',
+    'cross_contamination_risk',
+  ]),
+  /** True only when the venue confirmed its label to CeliacMap directly. */
+  business_confirmed: z.boolean(),
   address: z.string().nullable(),
   source: z.string(),
   phone: z.string().nullable(),

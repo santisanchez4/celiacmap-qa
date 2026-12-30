@@ -2,8 +2,11 @@ import { expect, test } from '../../fixtures/ui.ts';
 import { buildPlace } from '../../utils/places.ts';
 
 test.describe('Small screens', { tag: '@mobile' }, () => {
-  test('the page never scrolls sideways', async ({ home, page }) => {
+  test('the page never scrolls sideways, even on the narrowest phones', async ({ home, page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
     await home.open();
+    // The ranking arrives after the map, and its buttons once widened the page.
+    await expect(home.ranking.items.first()).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

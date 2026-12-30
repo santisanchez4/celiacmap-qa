@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { isShownByDefault } from '../utils/places.ts';
 import type { Place } from '../utils/schemas.ts';
 import { MapSection } from './MapSection.ts';
 import { PlacePanel } from './PlacePanel.ts';
@@ -31,7 +32,10 @@ export class HomePage {
     this.mainNav = page.getByRole('navigation', { name: 'Navegación principal' });
   }
 
-  /** Opens the site and returns the places the map received, so tests compare the UI with its own data. */
+  /**
+   * Opens the site and returns the places the map received and shows by default, so tests compare the UI with its
+   * own data.
+   */
   async open(path = '/'): Promise<Place[]> {
     const failedScripts: string[] = [];
     this.page.on('requestfailed', (request) => {
@@ -47,7 +51,7 @@ export class HomePage {
         `The map never asked for its places. Failed scripts: ${failedScripts.join(', ') || 'none'}`,
       );
     }
-    const places = response.ok() ? ((await response.json()) as Place[]) : [];
+    const places = response.ok() ? ((await response.json()) as Place[]).filter(isShownByDefault) : [];
     if (places.length > 0) await expect(this.map.pins).toHaveCount(places.length);
     return places;
   }

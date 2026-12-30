@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/ui.ts';
-import { expectKnownBug } from '../../utils/known-bug.ts';
 import { mockWrite } from '../../utils/mock-write.ts';
 import { buildPlace, stripAccents } from '../../utils/places.ts';
 
@@ -120,11 +119,8 @@ test.describe('Recommend or report a place (mocked network)', () => {
   });
 });
 
-test('the report form finds a place typed without accents, like the map does (BUG-002)', async ({
-  home,
-  page,
-}) => {
-  // Live read-only data: the lookup runs in the database, so a mock could not show this bug.
+test('the report form finds a place typed without accents, like the map does (BUG-002)', async ({ home }) => {
+  // Live read-only data: the lookup starts in the database, so a mock could hide a regression.
   const places = await home.open();
   const isPlainAccented = (name: string) => /^[\p{L} ]+$/u.test(name) && stripAccents(name) !== name;
   const name = places.find((place) => isPlainAccented(place.name))?.name;
@@ -137,12 +133,9 @@ test('the report form finds a place typed without accents, like the map does (BU
   await home.reportForm.placeSearch.fill(name!);
   await expect(reportMatch).toBeVisible();
 
-  const lookup = page.waitForResponse(
-    (response) => new URL(response.url()).searchParams.get('name') === `ilike.*${typed}*`,
-  );
+  // Empty the list first, or the previous match would satisfy the last check.
+  await home.reportForm.placeSearch.fill('');
+  await expect(home.reportForm.results).toHaveCount(0);
   await home.reportForm.placeSearch.fill(typed);
-  expect((await lookup).ok()).toBe(true);
-
-  await expectKnownBug('BUG-002');
-  await expect(reportMatch).toBeVisible({ timeout: 3_000 });
+  await expect(reportMatch).toBeVisible();
 });
