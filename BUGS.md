@@ -2,15 +2,19 @@
 
 Found on 2026-12-14 in production (https://celiacmap.org), with desktop Chromium and a Pixel 7 viewport.
 
-Each bug has a test that asserts the **correct** behaviour and is marked as an expected failure. When the bug is
-fixed, that test starts to pass, the build turns red, and the mark has to be removed.
+Each bug has a test that asserts the **correct** behaviour. While the bug is open, the test is marked as an expected
+failure. When the bug is fixed, that test starts to pass, the build turns red, and the mark has to be removed. The test
+stays as a regression check.
+
+BUG-001, BUG-002 and BUG-004 were fixed on 2026-12-30 and checked in production. Their sections below describe the
+site as it was when they were found.
 
 | ID                  | Summary                                                           | Severity | Status |
 | ------------------- | ----------------------------------------------------------------- | -------- | ------ |
-| [BUG-001](#bug-001) | A city without places shows an empty map with no explanation      | Medium   | Open   |
-| [BUG-002](#bug-002) | The report form does not find places typed without accents        | Medium   | Open   |
+| [BUG-001](#bug-001) | A city without places shows an empty map with no explanation      | Medium   | Fixed  |
+| [BUG-002](#bug-002) | The report form does not find places typed without accents        | Medium   | Fixed  |
 | [BUG-003](#bug-003) | The suggest form accepts a reference link that is not a URL       | Low      | Open   |
-| [BUG-004](#bug-004) | The map stays blank with no message when Leaflet cannot be loaded | Medium   | Open   |
+| [BUG-004](#bug-004) | The map stays blank with no message when Leaflet cannot be loaded | Medium   | Fixed  |
 
 ## BUG-001
 

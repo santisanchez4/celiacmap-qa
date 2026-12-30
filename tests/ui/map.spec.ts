@@ -1,5 +1,4 @@
 import { expect, test } from '../../fixtures/ui.ts';
-import { expectKnownBug } from '../../utils/known-bug.ts';
 
 test.describe('Map loading', () => {
   test('shows one pin per published place', async ({ home }) => {
@@ -31,8 +30,7 @@ test.describe('Map loading', () => {
     await expect(home.map.canvas).toBeVisible();
     await expect(home.map.pins).toHaveCount(0);
 
-    await expectKnownBug('BUG-004');
-    await expect(home.map.visibleStatus).toBeVisible({ timeout: 3_000 });
+    await expect(home.map.visibleStatus).toHaveText('No se pudieron cargar los lugares.');
   });
 });
 

@@ -1,8 +1,5 @@
 import { expect, test } from '../../fixtures/ui.ts';
-import { buildPlace } from '../../utils/places.ts';
-
-const DEDICATED = 'Espacio 100% sin gluten';
-const OPTIONS = 'Tiene opciones sin gluten';
+import { buildPlace, expectedLabel, LABELS } from '../../utils/places.ts';
 
 test.describe('Place details', () => {
   test('shows the data of the selected place', async ({ home }) => {
@@ -16,8 +13,12 @@ test.describe('Place details', () => {
     await expect(panel.title).toHaveText(target.name);
     await expect(panel.root).toContainText(target.city);
     await expect(panel.root).toContainText(target.address!);
-    await expect(panel.root).toContainText(target.safety_level === 'gluten_free_100' ? DEDICATED : OPTIONS);
-    await expect(panel.root).toContainText('CeliacMap no inspecciona ni certifica');
+    await expect(panel.root).toContainText(expectedLabel(target));
+    await expect(panel.root).toContainText(
+      target.business_confirmed
+        ? 'CeliacMap no inspecciona ni certifica'
+        : 'Consultá en el local antes de consumir',
+    );
     const directions = new URL((await panel.directions.getAttribute('href'))!);
     expect(directions.searchParams.get('destination')).toBe(`${target.lat},${target.lng}`);
   });
@@ -68,9 +69,9 @@ test.describe('Place details', () => {
 // The label is health information: only an explicit 100% level may ever be shown as 100% gluten-free.
 test.describe('Safety label', () => {
   for (const { level, shown, notShown } of [
-    { level: 'gluten_free_100', shown: DEDICATED, notShown: OPTIONS },
-    { level: 'celiac_friendly', shown: OPTIONS, notShown: DEDICATED },
-    { level: 'options_available', shown: OPTIONS, notShown: DEDICATED },
+    { level: 'gluten_free_100', shown: LABELS.dedicated, notShown: LABELS.options },
+    { level: 'celiac_friendly', shown: LABELS.options, notShown: LABELS.dedicated },
+    { level: 'options_available', shown: LABELS.options, notShown: LABELS.dedicated },
   ]) {
     test(`level "${level}" reads "${shown}"`, async ({ home }) => {
       const place = buildPlace({ safety_level: level });
@@ -81,6 +82,15 @@ test.describe('Safety label', () => {
       await expect(home.placePanel.root.getByText(notShown, { exact: true })).toHaveCount(0);
     });
   }
+
+  test('a 100% level the venue has not confirmed reads "En verificación"', async ({ home }) => {
+    const place = buildPlace({ safety_level: 'gluten_free_100', business_confirmed: false });
+    await home.mockPlaces([place]);
+    await home.open(`/?lugar=${place.id}`);
+
+    await expect(home.placePanel.root.getByText(LABELS.unconfirmed, { exact: true })).toBeVisible();
+    await expect(home.placePanel.root).not.toContainText('100%');
+  });
 
   test('an unknown level is never presented as 100% gluten-free', async ({ home }) => {
     const place = buildPlace({ safety_level: 'some_future_level' });

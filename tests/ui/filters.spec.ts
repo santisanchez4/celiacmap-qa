@@ -1,6 +1,5 @@
 import { expect, test } from '../../fixtures/ui.ts';
-import { expectKnownBug } from '../../utils/known-bug.ts';
-import { buildPlace } from '../../utils/places.ts';
+import { buildPlace, expectedLabel, LABELS } from '../../utils/places.ts';
 import type { Place } from '../../utils/schemas.ts';
 
 test.describe('Map filters', () => {
@@ -23,12 +22,12 @@ test.describe('Map filters', () => {
   test('combines city, category and safety label, then resets', async ({ home }) => {
     const places = await home.open();
     const isExpected = (place: Place) =>
-      place.city === 'Montevideo' && place.category === 'cafe' && place.safety_level === 'gluten_free_100';
+      place.city === 'Montevideo' && place.category === 'cafe' && expectedLabel(place) === LABELS.dedicated;
 
     await home.map.openFilters();
     await home.map.citySelect.selectOption('Montevideo');
     await home.map.filter('Cafés').click();
-    await home.map.filter('Espacio 100% sin gluten').click();
+    await home.map.filter(LABELS.dedicated).click();
     await expect(home.map.pins).toHaveCount(places.filter(isExpected).length);
 
     await home.map.resetFilters.click();
@@ -62,7 +61,29 @@ test.describe('Map filters', () => {
     await home.map.citySelect.selectOption('Durazno');
     await expect(home.map.pins).toHaveCount(0);
 
-    await expectKnownBug('BUG-001');
-    await expect(home.map.visibleStatus).toBeVisible({ timeout: 3_000 });
+    await expect(home.map.visibleStatus).toHaveText('Todavía no hay lugares en el mapa para Durazno.');
+  });
+
+  test('places with a contamination risk stay hidden until their filter is on', async ({ home }) => {
+    await home.mockPlaces([
+      buildPlace({ city: 'Montevideo' }),
+      buildPlace({
+        id: '00000000-0000-4000-8000-000000000002',
+        name: 'QA Risk Diner',
+        city: 'Durazno',
+        safety_level: 'cross_contamination_risk',
+      }),
+    ]);
+    await home.open();
+    await expect(home.map.pins).toHaveCount(1);
+
+    await home.map.openFilters();
+    await home.map.citySelect.selectOption('Durazno');
+    await expect(home.map.pins).toHaveCount(0);
+    await expect(home.map.visibleStatus).toContainText('Activá ese filtro para verlos');
+
+    await home.map.filter(LABELS.risk).click();
+    await expect(home.map.pins).toHaveCount(1);
+    await expect(home.map.pins).toHaveAccessibleName(/^QA Risk Diner · .*riesgo de contaminación/);
   });
 });
